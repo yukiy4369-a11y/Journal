@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="ジャーナル">
+<title>ジャーナリング</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#FAFAF8;--surface:#FFFFFF;--border:#E8E6E0;--border-soft:#F0EEE8;
+  --text:#1A1A18;--text-muted:#7A7870;--text-hint:#B0AEA8;
+  --accent:#4A6741;--accent-light:#EBF0EA;--accent-text:#3A5432;
+  --mood-bg:#EBF0EA;--mood-border:#7A9E74;--mood-text:#2D4229;
+  --ok:#4A6741;--radius:14px;--radius-sm:9px;
+  --font:'Noto Sans JP',sans-serif;--safe:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;background:var(--bg);font-family:var(--font);color:var(--text);}
+.app{max-width:480px;margin:0 auto;padding:0 0 calc(72px + var(--safe));min-height:100vh;}
+.header{padding:52px 20px 16px;}
+.header-top{display:flex;justify-content:space-between;align-items:flex-end;}
+.header h1{font-size:26px;font-weight:500;letter-spacing:-0.5px;}
+.header-date{font-size:12px;color:var(--text-muted);padding-bottom:3px;}
+.bottom-nav{
+  position:fixed;bottom:0;left:0;right:0;
+  background:rgba(250,250,248,0.95);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-top:0.5px solid var(--border);
+  display:flex;padding-bottom:var(--safe);z-index:100;
+}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;padding:10px 4px 8px;background:none;border:none;cursor:pointer;font-family:var(--font);gap:4px;}
+.nav-btn svg{width:22px;height:22px;stroke:var(--text-hint);stroke-width:1.5;fill:none;transition:stroke 0.15s;}
+.nav-btn span{font-size:10px;color:var(--text-hint);transition:color 0.15s;}
+.nav-btn.active svg{stroke:var(--accent);}
+.nav-btn.active span{color:var(--accent);}
+.section{display:none;padding:0 16px 16px;}
+.section.active{display:block;}
+.prompt-box{background:var(--accent-light);border-radius:var(--radius);padding:14px 16px;margin-bottom:12px;}
+.prompt-label{font-size:10px;font-weight:500;color:var(--accent-text);letter-spacing:.08em;margin-bottom:6px;text-transform:uppercase;}
+.prompt-text{font-size:14px;color:var(--accent-text);line-height:1.65;margin-bottom:10px;min-height:40px;}
+.prompt-refresh{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--accent);background:none;border:0.5px solid var(--accent);border-radius:999px;padding:5px 12px;cursor:pointer;font-family:var(--font);}
+.prompt-refresh:active{opacity:.65;}
+.card{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:10px;}
+.card-label{font-size:11px;font-weight:500;color:var(--text-muted);letter-spacing:.04em;margin-bottom:10px;}
+.mood-grid{display:flex;flex-wrap:wrap;gap:7px;}
+.mood-btn{padding:7px 13px;border-radius:999px;font-size:13px;border:0.5px solid var(--border);background:var(--bg);color:var(--text-muted);cursor:pointer;font-family:var(--font);min-height:36px;}
+.mood-btn:active{transform:scale(.96);}
+.mood-btn.sel{background:var(--mood-bg);border-color:var(--mood-border);color:var(--mood-text);font-weight:500;}
+.main-area{width:100%;min-height:130px;border:none;background:none;font-size:15px;font-family:var(--font);color:var(--text);resize:none;outline:none;line-height:1.75;}
+.main-area::placeholder{color:var(--text-hint);}
+.grat-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:0.5px solid var(--border-soft);}
+.grat-item:last-child{border-bottom:none;}
+.grat-num{font-size:12px;color:var(--text-hint);min-width:14px;text-align:center;}
+.grat-in{flex:1;border:none;background:none;font-size:14px;font-family:var(--font);color:var(--text);outline:none;padding:2px 0;min-height:36px;}
+.grat-in::placeholder{color:var(--text-hint);}
+.actions{display:flex;flex-direction:column;gap:9px;padding-top:4px;}
+.btn-save{width:100%;padding:13px;border-radius:var(--radius-sm);border:0.5px solid var(--border);background:var(--surface);font-size:14px;color:var(--text);cursor:pointer;font-family:var(--font);}
+.btn-save:active{opacity:.7;}
+.btn-ai{width:100%;padding:13px;border-radius:var(--radius-sm);border:none;background:var(--accent);font-size:14px;color:#fff;cursor:pointer;font-family:var(--font);font-weight:500;}
+.btn-ai:active{opacity:.8;}
+.status-msg{text-align:center;font-size:12px;color:var(--text-hint);min-height:16px;}
+.status-msg.ok{color:var(--ok);}
+.status-msg.err{color:#c0392b;}
+.history-empty{text-align:center;padding:48px 16px;color:var(--text-hint);font-size:14px;line-height:1.8;}
+.entry-card{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:10px;cursor:pointer;}
+.entry-card:active{opacity:.7;}
+.entry-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;}
+.entry-date-lbl{font-size:13px;font-weight:500;}
+.mood-pill{font-size:11px;padding:3px 9px;border-radius:999px;background:var(--mood-bg);color:var(--mood-text);}
+.entry-prev{font-size:13px;color:var(--text-muted);line-height:1.5;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
+.entry-grat{font-size:11px;color:var(--text-hint);margin-top:5px;}
+.exp-card{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:10px;}
+.exp-card-title{font-size:14px;font-weight:500;margin-bottom:5px;}
+.exp-card-desc{font-size:13px;color:var(--text-muted);line-height:1.6;margin-bottom:12px;}
+.btn-gdoc{width:100%;padding:13px;border-radius:var(--radius-sm);border:none;background:var(--accent);font-size:14px;color:#fff;cursor:pointer;font-family:var(--font);font-weight:500;display:flex;align-items:center;justify-content:center;gap:8px;}
+.btn-gdoc:active{opacity:.8;}
+.btn-exp{width:100%;padding:12px;border-radius:var(--radius-sm);border:0.5px solid var(--border);background:none;font-size:14px;color:var(--text);cursor:pointer;font-family:var(--font);}
+.btn-exp:active{opacity:.7;}
+.exp-status{font-size:12px;color:var(--ok);margin-top:7px;min-height:16px;line-height:1.5;}
+.nlm-hint{background:var(--accent-light);border-radius:var(--radius);padding:13px 15px;margin-bottom:12px;}
+.nlm-hint-label{font-size:10px;font-weight:500;color:var(--accent-text);letter-spacing:.07em;margin-bottom:5px;text-transform:uppercase;}
+.nlm-hint-text{font-size:13px;color:var(--accent-text);line-height:1.6;}
+.range-row{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;}
+.range-btn{padding:6px 12px;border-radius:999px;font-size:12px;border:0.5px solid var(--border);background:var(--bg);color:var(--text-muted);cursor:pointer;font-family:var(--font);}
+.range-btn:active{opacity:.7;}
+.range-btn.sel{background:var(--mood-bg);border-color:var(--mood-border);color:var(--mood-text);font-weight:500;}
+.spinner{display:inline-block;width:10px;height:10px;border:1.5px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .6s linear infinite;vertical-align:middle;margin-right:5px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.ai-modal{display:none;position:fixed;inset:0;z-index:200;background:rgba(20,20,18,.5);align-items:flex-end;justify-content:center;}
+.ai-modal.open{display:flex;}
+.ai-modal-inner{background:var(--surface);border-radius:20px 20px 0 0;width:100%;max-width:480px;padding:20px 20px calc(28px + var(--safe));max-height:80vh;overflow-y:auto;}
+.ai-modal-label{font-size:11px;font-weight:500;color:var(--text-muted);letter-spacing:.06em;margin-bottom:12px;text-transform:uppercase;}
+.ai-modal-text{font-size:14px;color:var(--text);line-height:1.8;white-space:pre-wrap;}
+.ai-modal-close{margin-top:18px;width:100%;padding:12px;border-radius:var(--radius-sm);border:0.5px solid var(--border);background:none;font-size:14px;color:var(--text);cursor:pointer;font-family:var(--font);}
+.ai-modal-close:active{opacity:.7;}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="header-top">
+      <h1>ジャーナリング</h1>
+      <span class="header-date" id="hdate"></span>
+    </div>
+  </div>
+
+  <div id="sec-write" class="section active">
+    <div class="prompt-box">
+      <div class="prompt-label">今日のプロンプト</div>
+      <div class="prompt-text" id="prompt-text"><span class="spinner"></span>生成中…</div>
+      <button class="prompt-refresh" onclick="loadPrompt()">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        別のプロンプト
+      </button>
+    </div>
+    <div class="card">
+      <div class="card-label">気分・感情</div>
+      <div class="mood-grid" id="mood-grid"></div>
+    </div>
+    <div class="card">
+      <div class="card-label">今日の記録</div>
+      <textarea class="main-area" id="jtext" placeholder="思ったこと、感じたことを自由に…"></textarea>
+    </div>
+    <div class="card">
+      <div class="card-label">感謝（グラティチュード）</div>
+      <div class="grat-item"><span class="grat-num">1</span><input class="grat-in" id="g1" placeholder="今日感謝できること…"></div>
+      <div class="grat-item"><span class="grat-num">2</span><input class="grat-in" id="g2"></div>
+      <div class="grat-item"><span class="grat-num">3</span><input class="grat-in" id="g3"></div>
+    </div>
+    <div class="actions">
+      <div class="status-msg" id="status"></div>
+      <button class="btn-save" onclick="saveEntry(false)">保存</button>
+      <button class="btn-ai" onclick="analyzeEntry()">AIに振り返りを依頼</button>
+    </div>
+  </div>
+
+  <div id="sec-history" class="section">
+    <div id="history-list"></div>
+  </div>
+
+  <div id="sec-export" class="section">
+    <div class="nlm-hint">
+      <div class="nlm-hint-label">NotebookLM 活用ヒント</div>
+      <div class="nlm-hint-text">Googleドキュメントに出力した記録をNotebookLMのソースに追加して「この期間で繰り返し出てきたテーマは？」などと問いかけると、客観的な気づきが得られます。</div>
+    </div>
+
+    <div class="exp-card">
+      <div class="exp-card-title">Googleドキュメントに出力</div>
+      <div class="exp-card-desc">期間を選んでボタンを押すと、テキストが自動でコピーされ、Googleドキュメントが新しいタブで開きます。開いたドキュメントに貼り付け（長押し→貼り付け）するだけで完了です。</div>
+      <div class="range-row">
+        <button class="range-btn sel" data-range="7" onclick="selectRange(this)">直近7日</button>
+        <button class="range-btn" data-range="30" onclick="selectRange(this)">直近30日</button>
+        <button class="range-btn" data-range="90" onclick="selectRange(this)">直近90日</button>
+        <button class="range-btn" data-range="0" onclick="selectRange(this)">すべて</button>
+      </div>
+      <button class="btn-gdoc" onclick="openGoogleDoc()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        Googleドキュメントで開く
+      </button>
+      <div class="exp-status" id="gdoc-status"></div>
+    </div>
+
+    <div class="exp-card">
+      <div class="exp-card-title">テキストファイルでダウンロード</div>
+      <div class="exp-card-desc">全エントリを .txt ファイルとして保存します。NotebookLMに直接アップロード可能です。</div>
+      <button class="btn-exp" onclick="downloadAll()">ダウンロード</button>
+    </div>
+  </div>
+</div>
+
+<nav class="bottom-nav">
+  <button class="nav-btn active" id="nav-write" onclick="switchTab('write')">
+    <svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+    <span>書く</span>
+  </button>
+  <button class="nav-btn" id="nav-history" onclick="switchTab('history')">
+    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+    <span>記録</span>
+  </button>
+  <button class="nav-btn" id="nav-export" onclick="switchTab('export')">
+    <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+    <span>出力</span>
+  </button>
+</nav>
+
+<div class="ai-modal" id="ai-modal">
+  <div class="ai-modal-inner">
+    <div class="ai-modal-label">AIからの振り返り</div>
+    <div class="ai-modal-text" id="ai-result"></div>
+    <button class="ai-modal-close" onclick="closeAiModal()">閉じる</button>
+  </div>
+</div>
+
+<script>
+const MOODS=['穏やか','嬉しい','集中','疲れ気味','不安','達成感','モヤモヤ','感謝','前向き','落ち着かない'];
+const KEY='jnl_v2';
+const TODAY=new Date().toISOString().slice(0,10);
+let entries={};
+let moods=[];
+let promptLoading=false;
+let selectedRange=7;
+
+function fmtDate(iso){
+  const d=new Date(iso+'T00:00:00');
+  return d.toLocaleDateString('ja-JP',{year:'numeric',month:'long',day:'numeric',weekday:'short'});
+}
+
+function init(){
+  document.getElementById('hdate').textContent=fmtDate(TODAY);
+  renderMoods();
+  try{const s=localStorage.getItem(KEY);entries=s?JSON.parse(s):{};}catch(e){entries={};}
+  loadToday();
+  renderHistory();
+  loadPrompt();
+}
+
+function saveLocal(){
+  try{localStorage.setItem(KEY,JSON.stringify(entries));}catch(e){}
+}
+
+function renderMoods(){
+  document.getElementById('mood-grid').innerHTML=MOODS.map(m=>
+    `<button class="mood-btn${moods.includes(m)?' sel':''}" onclick="toggleMood('${m}')">${m}</button>`
+  ).join('');
+}
+
+function toggleMood(m){
+  moods=moods.includes(m)?moods.filter(x=>x!==m):[...moods,m];
+  renderMoods();
+}
+
+function loadToday(){
+  if(entries[TODAY]){
+    const e=entries[TODAY];
+    document.getElementById('jtext').value=e.text||'';
+    moods=e.moods||[];renderMoods();
+    (e.gratitude||[]).forEach((v,i)=>{const el=document.getElementById('g'+(i+1));if(el)el.value=v;});
+  }
+}
+
+function saveEntry(silent){
+  const text=document.getElementById('jtext').value.trim();
+  const g=[1,2,3].map(i=>document.getElementById('g'+i).value.trim()).filter(Boolean);
+  if(!text&&!g.length&&!moods.length){if(!silent)showStatus('内容を入力してください','err');return false;}
+  entries[TODAY]={date:TODAY,text,moods:[...moods],gratitude:g,savedAt:new Date().toISOString()};
+  saveLocal();
+  if(!silent)showStatus('保存しました','ok');
+  renderHistory();
+  return true;
+}
+
+function showStatus(msg,type){
+  const el=document.getElementById('status');
+  el.textContent=msg;el.className='status-msg '+(type||'');
+  setTimeout(()=>{el.textContent='';el.className='status-msg';},2500);
+}
+
+function renderHistory(){
+  const list=document.getElementById('history-list');
+  const keys=Object.keys(entries).sort().reverse();
+  if(!keys.length){list.innerHTML='<div class="history-empty">まだ記録がありません。<br>「書く」タブからはじめましょう。</div>';return;}
+  list.innerHTML=keys.map(k=>{
+    const e=entries[k];
+    const badge=e.moods&&e.moods.length?`<span class="mood-pill">${e.moods[0]}</span>`:'';
+    const prev=e.text?e.text.slice(0,80)+(e.text.length>80?'…':''):'（本文なし）';
+    const grat=e.gratitude&&e.gratitude.length?'感謝: '+e.gratitude.slice(0,2).join(' / '):'';
+    return `<div class="entry-card" onclick="openEntry('${k}')">
+      <div class="entry-top"><span class="entry-date-lbl">${fmtDate(k)}</span>${badge}</div>
+      <div class="entry-prev">${prev}</div>
+      ${grat?`<div class="entry-grat">${grat}</div>`:''}
+    </div>`;
+  }).join('');
+}
+
+function openEntry(k){
+  const e=entries[k];if(!e)return;
+  document.getElementById('jtext').value=e.text||'';
+  moods=e.moods||[];renderMoods();
+  (e.gratitude||[]).forEach((v,i)=>{const el=document.getElementById('g'+(i+1));if(el)el.value=v;});
+  switchTab('write');
+}
+
+function switchTab(name){
+  ['write','history','export'].forEach(t=>{
+    document.getElementById('sec-'+t).classList.toggle('active',t===name);
+    document.getElementById('nav-'+t).classList.toggle('active',t===name);
+  });
+  if(name==='history')renderHistory();
+}
+
+function selectRange(btn){
+  selectedRange=parseInt(btn.dataset.range);
+  document.querySelectorAll('.range-btn').forEach(b=>b.classList.remove('sel'));
+  btn.classList.add('sel');
+}
+
+function getFilteredKeys(){
+  const keys=Object.keys(entries).sort().reverse();
+  if(selectedRange===0)return keys;
+  const cutoff=new Date();cutoff.setDate(cutoff.getDate()-selectedRange);
+  const cutoffStr=cutoff.toISOString().slice(0,10);
+  return keys.filter(k=>k>=cutoffStr);
+}
+
+function buildDocText(keys){
+  if(!keys.length)return '';
+  const lines=['ジャーナル記録',''];
+  keys.forEach(k=>{
+    const e=entries[k];
+    lines.push('━━━━━━━━━━━━━━━━━━━━');
+    lines.push(fmtDate(k));
+    lines.push('');
+    if(e.moods&&e.moods.length)lines.push('【気分】'+e.moods.join('・'));
+    if(e.text)lines.push('\n【記録】\n'+e.text);
+    if(e.gratitude&&e.gratitude.length){
+      lines.push('\n【感謝】');
+      e.gratitude.forEach((g,i)=>lines.push((i+1)+'. '+g));
+    }
+    lines.push('');
+  });
+  return lines.join('\n');
+}
+
+function openGoogleDoc(){
+  const keys=getFilteredKeys();
+  if(!keys.length){
+    const st=document.getElementById('gdoc-status');
+    st.textContent='該当する記録がありません';
+    setTimeout(()=>{st.textContent='';},2500);
+    return;
+  }
+  const text=buildDocText(keys);
+  const st=document.getElementById('gdoc-status');
+
+  // Copy text to clipboard
+  const doCopy=()=>{
+    try{
+      navigator.clipboard.writeText(text).catch(()=>{
+        const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+        document.body.appendChild(ta);ta.focus();ta.select();document.execCommand('copy');document.body.removeChild(ta);
+      });
+    }catch(e){
+      const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+      document.body.appendChild(ta);ta.focus();ta.select();document.execCommand('copy');document.body.removeChild(ta);
+    }
+  };
+
+  doCopy();
+  window.open('https://docs.google.com/document/create','_blank');
+  st.style.color='var(--ok)';
+  st.textContent='テキストをコピーしました。\n開いたドキュメントで長押し→「貼り付け」してください。';
+  setTimeout(()=>{st.textContent='';},8000);
+}
+
+async function loadPrompt(){
+  if(promptLoading)return;
+  promptLoading=true;
+  const el=document.getElementById('prompt-text');
+  el.innerHTML='<span class="spinner"></span>生成中…';
+  const fallbacks=[
+    '今日一番印象に残った瞬間はどんな場面でしたか？',
+    'この1週間で、自分が成長したと感じた出来事はありますか？',
+    '最近モヤモヤしていることの背景に、何があると思いますか？',
+    '今の自分に「よくやっている」と伝えるとしたら、何について言いますか？',
+    '今日感じた感情の中で、一番大きかったものは何でしたか？'
+  ];
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',max_tokens:150,
+        system:'あなたはジャーナリングの専門家です。ユーザーが内省できる短いジャーナリングプロンプトを1つだけ日本語で生成してください。1〜2文で完結させ、余計な前置きは不要です。',
+        messages:[{role:'user',content:'今日の日付:'+TODAY+'\nジャーナリングプロンプトを1つください。'}]
+      })
+    });
+    const data=await res.json();
+    el.textContent=data.content?.find(b=>b.type==='text')?.text||fallbacks[0];
+  }catch(e){
+    el.textContent=fallbacks[Math.floor(Math.random()*fallbacks.length)];
+  }
+  promptLoading=false;
+}
+
+async function analyzeEntry(){
+  saveEntry(true);
+  const e=entries[TODAY];
+  if(!e||(!e.text&&!e.gratitude.length&&!e.moods.length)){showStatus('内容を入力してください','err');return;}
+  const modal=document.getElementById('ai-modal');
+  const resultEl=document.getElementById('ai-result');
+  modal.classList.add('open');
+  resultEl.innerHTML='<span class="spinner"></span>分析中…';
+  const summary=`【日付】${fmtDate(TODAY)}\n【気分】${e.moods.join('・')||'なし'}\n【記録】${e.text||'なし'}\n【感謝】${e.gratitude.join(' / ')||'なし'}`;
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',max_tokens:500,
+        system:'あなたは内省をサポートする専門家です。ユーザーの今日のジャーナルを読み、温かく具体的な振り返りコメントを日本語で提供してください。気づきのポイント、感情のパターン、前向きな視点を300字程度で伝えてください。',
+        messages:[{role:'user',content:'今日のジャーナル:\n'+summary}]
+      })
+    });
+    const data=await res.json();
+    resultEl.textContent=data.content?.find(b=>b.type==='text')?.text||'振り返りを取得できませんでした。';
+  }catch(e){
+    resultEl.textContent='ネットワークエラーが発生しました。';
+  }
+}
+
+function closeAiModal(){document.getElementById('ai-modal').classList.remove('open');}
+
+function downloadAll(){
+  if(!Object.keys(entries).length)return;
+  const text=buildDocText(Object.keys(entries).sort().reverse());
+  const blob=new Blob([text],{type:'text/plain;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='journal_'+TODAY+'.txt';a.click();
+  URL.revokeObjectURL(url);
+}
+
+document.getElementById('ai-modal').addEventListener('click',function(e){if(e.target===this)closeAiModal();});
+init();
+</script>
+</body>
+</html>
